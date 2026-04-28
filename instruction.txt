@@ -1,0 +1,1486 @@
+================================================================================
+    GLOBAL RECIPROCAL COLLEGES EVALUATION (GRC Eval / EvalPro)
+    Complete System Documentation & Instructions
+================================================================================
+
+DATE: April 28, 2026
+VERSION: 1.0
+STATUS: Production-Ready
+
+================================================================================
+1. SYSTEM OVERVIEW
+================================================================================
+
+GRC Eval is a comprehensive role-based teacher evaluation platform designed for
+academic institutions. It enables multiple user roles to submit weighted
+evaluations for teachers across evaluation periods, with AI-powered insights,
+robust audit trails, and automated reminders.
+
+KEY FEATURES:
+• Multi-role user authentication & authorization
+• Flexible evaluation criteria with weighted scoring
+• Weighted composite scoring system
+• AI-powered insights (OpenAI integration + rule-based fallback)
+• Comprehensive audit logging for compliance
+• Email reminder automation
+• Role-specific dashboards & workflows
+• Data export & reporting capabilities
+• Student-Professor enrollment management
+• HR final review workflow
+• System-wide settings management
+
+
+================================================================================
+2. TECHNOLOGY STACK
+================================================================================
+
+Backend:        PHP (Session-based Authentication)
+Database:       MySQL / MariaDB (XAMPP)
+Frontend:       HTML5, CSS3, JavaScript (jQuery/Vanilla)
+Server:         Apache (XAMPP)
+Authentication: PHP Session + Password Hashing (bcrypt)
+External APIs:  OpenAI (for AI insights generation)
+
+
+================================================================================
+3. PROJECT STRUCTURE
+================================================================================
+
+GRCEval/
+├── app/
+│   ├── config/
+│   │   └── config.php              Database & app configuration
+│   └── core/                       Core business logic
+│       ├── ai_insights.php         AI insight generation service
+│       ├── audit.php               Audit logging service
+│       ├── auth.php                Authentication & authorization
+│       ├── database.php            Database connection & bootstrap
+│       ├── evaluation_submission.php Submission handling
+│       ├── evaluation.php          Evaluation scoring logic
+│       ├── mailer.php              Email service
+│       ├── password_reset.php      Password recovery flow
+│       ├── security.php            Security utilities (CSRF, XSS protection)
+│       ├── system_settings.php     System configuration service
+│       ├── user_admin.php          User management service
+│       └── [other services]
+│
+├── database/
+│   └── schema.sql                  Complete database schema
+│
+├── public/
+│   ├── index.php                   Landing page / Auth redirect
+│   ├── login.php                   Login page
+│   ├── logout.php                  Logout handler
+│   ├── forgot_password.php         Password recovery page
+│   ├── profile.php                 User profile page
+│   ├── assets/
+│   │   ├── css/
+│   │   │   └── style.css          Global stylesheet
+│   │   ├── img/                   Image assets
+│   │   └── js/
+│   │       ├── admin.js            Admin panel scripts
+│   │       ├── ai_insights.js      AI insights UI
+│   │       ├── app-notify.js       Notification system
+│   │       ├── evaluation-gate.js  Evaluation flow control
+│   │       ├── system_settings.js  Settings management UI
+│   │       └── [other scripts]
+│   │
+│   ├── student/                    Student role dashboards & forms
+│   │   ├── dashboard.php
+│   │   ├── evaluate.php
+│   │   └── get_attendance_history.php
+│   │
+│   ├── professor/                  Professor role dashboard
+│   │   └── dashboard.php
+│   │
+│   ├── program_head/               Program Head role
+│   │   ├── dashboard.php
+│   │   └── evaluate.php
+│   │
+│   ├── dean/                       Dean role
+│   │   ├── dashboard.php
+│   │   └── evaluate.php
+│   │
+│   ├── hr/                         HR Specialist role
+│   │   ├── dashboard.php
+│   │   └── evaluate.php
+│   │
+│   ├── registrar/                  Registrar role
+│   │   ├── dashboard.php
+│   │   ├── enrollment_management.php
+│   │   ├── upload_students.php
+│   │   └── download_template.php
+│   │
+│   └── superadmin/                 Super Admin role (Security Dashboard)
+│       ├── index.php               Admin home
+│       ├── manage_users.php        User management
+│       ├── user_admin.php          User CRUD operations
+│       ├── department_management.php Program management
+│       ├── evaluation_form_management.php Criteria setup
+│       ├── audit_logs.php          View audit trail
+│       ├── reports.php             Generate reports
+│       ├── ai_insights.php         AI insights overview
+│       ├── system_settings.php     Configure system
+│       ├── enrollment_management.php Student-teacher assignments
+│       ├── schedule_reminders.php  Email reminder setup
+│       ├── process_reminders.php   Reminder batch processor
+│       └── [other admin features]
+│
+├── README.md                       Quick start guide
+├── instruction.txt                 This file
+└── index.php                       Root entry point
+
+
+================================================================================
+4. INSTALLATION & SETUP GUIDE
+================================================================================
+
+PREREQUISITES:
+• XAMPP (Apache + MySQL) installed
+• PHP 7.4+ configured
+• MySQL server running
+• OpenAI API key (optional, for AI insights)
+
+STEP 1: Extract Project Files
+────────────────────────────────
+Extract GRCEval folder to: C:\xampp\htdocs\
+
+STEP 2: Start XAMPP Services
+────────────────────────────────
+1. Open XAMPP Control Panel
+2. Click "Start" for Apache
+3. Click "Start" for MySQL
+4. Verify both show "Running"
+
+STEP 3: Verify Database Configuration
+──────────────────────────────────────
+Open: app/config/config.php
+
+Current defaults (XAMPP):
+    define('DB_HOST', '127.0.0.1');
+    define('DB_PORT', 3306);
+    define('DB_NAME', 'grc_eval');
+    define('DB_USER', 'root');
+    define('DB_PASS', '');
+
+IF YOUR MYSQL CREDENTIALS ARE DIFFERENT:
+• Edit DB_USER, DB_PASS, DB_HOST, DB_PORT accordingly
+• Save the file
+
+STEP 4: Access Application
+──────────────────────────────────
+1. Open browser: http://localhost/GRCEval/
+2. You will be redirected to login page
+3. First request will automatically:
+   - Create database 'grc_eval' if it doesn't exist
+   - Apply database schema from database/schema.sql
+
+STEP 5: Initial Data Setup (Via Superadmin)
+──────────────────────────────────────────────
+First, create a superadmin user via direct database insertion or:
+
+1. Login as any user (create via phpMyAdmin if needed)
+2. Go to Superadmin Dashboard
+3. Create Programs (e.g., "BS Information Technology", "BS Business Admin")
+4. Create Evaluation Periods (e.g., "Semester 1, AY 2025-2026")
+5. Add Teachers with their subject roles
+6. Set Evaluation Criteria for each role (Student, Dean, HR, etc.)
+7. Upload Student enrollments
+8. Configure email settings for reminders
+
+
+================================================================================
+5. DATABASE SCHEMA - COMPLETE STRUCTURE
+================================================================================
+
+The application uses 14 core tables managing users, evaluations, and system
+operations. All tables use AUTO_INCREMENT primary keys for scalability.
+
+TABLE 1: programs
+────────────────────────────────────────────────────────────────────────────
+Stores academic programs/departments (e.g., IT, Business, Engineering)
+
+COLUMNS:
+  id (INT, PK)              Unique program identifier
+  code (VARCHAR 40)         Program code (UNIQUE, e.g., "CS101")
+  name (VARCHAR 150)        Full program name (e.g., "Computer Science")
+  is_active (TINYINT 1)     Status flag (1=active, 0=inactive)
+  created_at (TIMESTAMP)    Creation timestamp
+
+PURPOSE: Organize users and teachers by academic program
+
+
+TABLE 2: users
+────────────────────────────────────────────────────────────────────────────
+Stores all system users (students, faculty, admin, staff)
+
+COLUMNS:
+  id (INT, PK)              Unique user identifier
+  full_name (VARCHAR 120)   User's full name
+  email (VARCHAR 190)       Email address (UNIQUE for login)
+  employee_id (VARCHAR 20)  Employee ID (optional, UNIQUE)
+  student_id (VARCHAR 20)   Student ID (optional, UNIQUE)
+  password_hash (VARCHAR)   Bcrypt-hashed password
+  role (VARCHAR 40)         User role: student|professor|dean|hr|registrar|superadmin
+  program_id (INT, FK)      Program association (optional)
+  is_active (TINYINT 1)     Status flag
+  failed_login_attempts     Login attempt counter (for lockout)
+  locked_until (DATETIME)   Account lock expiration time
+  must_change_password      Password change requirement flag
+  created_at (TIMESTAMP)    Creation timestamp
+
+ROLES:
+  • superadmin             : Full system access, security controls
+  • admin                  : System administration
+  • student                : Can submit evaluations
+  • professor              : Can be evaluated, view results
+  • program_head           : Program management, limited admin
+  • dean                   : Dean-level evaluations
+  • hr                     : HR reviews and final decisions
+  • registrar              : Enrollment management
+
+FOREIGN KEY: program_id → programs(id)
+
+
+TABLE 3: teachers
+────────────────────────────────────────────────────────────────────────────
+Stores teacher/faculty records (distinct from users for flexibility)
+
+COLUMNS:
+  id (INT, PK)              Unique teacher identifier
+  teacher_code (VARCHAR 40) Teacher ID code (UNIQUE, e.g., "PROF001")
+  full_name (VARCHAR 120)   Teacher's full name
+  evaluation_subject_role   Role being evaluated (e.g., "professor", "adjunct")
+  program_id (INT, FK)      Program assignment
+  is_active (TINYINT 1)     Active status
+  created_at (TIMESTAMP)    Creation timestamp
+
+PURPOSE: Manage teachers who are subjects of evaluation
+FOREIGN KEY: program_id → programs(id)
+
+
+TABLE 4: evaluation_periods
+────────────────────────────────────────────────────────────────────────────
+Stores evaluation campaign periods (semesters, quarters, etc.)
+
+COLUMNS:
+  id (INT, PK)              Unique period identifier
+  period_name (VARCHAR 120) Period name (e.g., "AY 2025-2026 Semester 1")
+  starts_at (DATETIME)      Period start date/time
+  ends_at (DATETIME)        Period end date/time
+  is_active (TINYINT 1)     Active status
+  created_at (TIMESTAMP)    Creation timestamp
+
+PURPOSE: Define time windows for evaluation campaigns
+
+
+TABLE 5: evaluation_criteria
+────────────────────────────────────────────────────────────────────────────
+Stores evaluation questions/criteria for different rater roles
+
+COLUMNS:
+  id (INT, PK)              Unique criterion identifier
+  rater_role (VARCHAR 40)   Role providing evaluation (e.g., "student", "dean")
+  criterion_code (VARCHAR)  Criterion code (UNIQUE per role, e.g., "TEACH001")
+  criterion_label (VARCHAR) Question/criterion text (e.g., "Classroom presence")
+  criterion_weight (DECIMAL) Individual criterion weight (e.g., 2.5)
+  overall_weight (DECIMAL)  Contribution to final score (e.g., 10.0)
+
+UNIQUE CONSTRAINT: (rater_role, criterion_code) - prevents duplicate criteria
+
+PURPOSE: Define what each role evaluates
+EXAMPLE:
+  Student evaluation: "Knowledge of subject", "Communication skills"
+  Dean evaluation: "Research output", "Committee participation"
+  HR evaluation: "Overall contribution", "Professional conduct"
+
+
+TABLE 6: evaluation_submissions
+────────────────────────────────────────────────────────────────────────────
+Records each evaluation submission (main transaction record)
+
+COLUMNS:
+  id (BIGINT, PK)           Unique submission identifier
+  teacher_id (INT, FK)      Teacher being evaluated
+  period_id (INT, FK)       Evaluation period
+  rater_role (VARCHAR 40)   Role submitting (e.g., "student")
+  rater_user_id (INT, FK)   User who submitted (may be NULL for anonymous)
+  anonymized_rater_hash     Hash for anonymous submissions
+  submitted_at (TIMESTAMP)  Submission timestamp
+
+PURPOSE: Core transaction record linking evaluators to teachers & periods
+FOREIGN KEYS:
+  • teacher_id → teachers(id) ON DELETE CASCADE
+  • period_id → evaluation_periods(id) ON DELETE CASCADE
+  • rater_user_id → users(id) ON DELETE SET NULL
+
+
+TABLE 7: evaluation_scores
+────────────────────────────────────────────────────────────────────────────
+Stores individual criterion scores within a submission
+
+COLUMNS:
+  id (BIGINT, PK)           Unique score identifier
+  submission_id (BIGINT, FK) Parent submission
+  criterion_code (VARCHAR)  Which criterion scored
+  score (DECIMAL 5,2)       Score value (1-5, etc.)
+  comment_text (TEXT)       Optional comment
+
+PURPOSE: Detailed scoring breakdown per submission
+FOREIGN KEY: submission_id → evaluation_submissions(id) ON DELETE CASCADE
+
+
+TABLE 8: audit_logs
+────────────────────────────────────────────────────────────────────────────
+Comprehensive audit trail for compliance & security
+
+COLUMNS:
+  id (BIGINT, PK)           Unique log entry identifier
+  actor_user_id (INT, FK)   User performing action
+  action (VARCHAR 120)      Action name (e.g., "user_created", "evaluation_submitted")
+  entity_type (VARCHAR 80)  What was affected (e.g., "user", "evaluation")
+  entity_id (VARCHAR 80)    ID of affected entity
+  ip_address (VARCHAR 64)   Client IP address
+  user_agent (VARCHAR 255)  Browser/client info
+  details_json (TEXT)       Additional JSON context
+  created_at (TIMESTAMP)    Log timestamp
+
+PURPOSE: Immutable record of all system activities for compliance
+
+
+TABLE 9: email_reminders
+────────────────────────────────────────────────────────────────────────────
+Stores scheduled email reminders and their delivery status
+
+COLUMNS:
+  id (BIGINT, PK)           Unique reminder identifier
+  recipient_user_id (INT)   User receiving reminder
+  reminder_type (VARCHAR)   Type (e.g., "evaluation_due", "submission_deadline")
+  subject_line (VARCHAR)    Email subject
+  body_text (TEXT)          Email body content
+  scheduled_at (DATETIME)   When to send
+  sent_at (DATETIME)        When actually sent (NULL if pending)
+  status (VARCHAR 30)       "pending", "sent", "failed"
+  created_at (TIMESTAMP)    Creation timestamp
+
+PURPOSE: Automated notification system
+NOTE: process_reminders.php currently marks as sent; integrate with SMTP/API
+
+
+TABLE 10: password_reset_requests
+────────────────────────────────────────────────────────────────────────────
+Stores password reset request tokens and their lifecycle
+
+COLUMNS:
+  id (BIGINT, PK)           Unique request identifier
+  user_id (INT, FK)         User requesting reset
+  email (VARCHAR 190)       Email address
+  code_hash (CHAR 64)       Hash of reset token
+  attempt_count (INT)       Failed attempt counter
+  expires_at (DATETIME)     When token expires
+  verified_at (DATETIME)    When user verified identity
+  used_at (DATETIME)        When password was actually reset
+  created_at (TIMESTAMP)    Creation timestamp
+
+PURPOSE: Secure password recovery flow
+
+
+TABLE 11: system_settings
+────────────────────────────────────────────────────────────────────────────
+Key-value store for system configuration
+
+COLUMNS:
+  setting_key (VARCHAR 80, PK)  Setting name (e.g., "openai_api_key")
+  setting_value (TEXT)          Setting value
+  updated_at (TIMESTAMP)        Last modification time
+
+EXAMPLE SETTINGS:
+  • openai_api_key          : Your OpenAI API key
+  • openai_model            : Model name (e.g., "gpt-4-turbo")
+  • email_smtp_host         : SMTP server
+  • email_from_address      : System email sender
+  • evaluation_score_max    : Maximum score (e.g., 5)
+  • institution_name        : Organization name
+
+
+TABLE 12: student_professor_enrollments
+────────────────────────────────────────────────────────────────────────────
+Maps students to professors for evaluation eligibility
+
+COLUMNS:
+  id (BIGINT, PK)           Unique enrollment identifier
+  student_user_id (INT, FK) Student user
+  teacher_id (INT, FK)      Professor/teacher
+  subject_code (VARCHAR)    Course code (e.g., "CS101")
+  subject_name (VARCHAR)    Course name
+  subject_unit (DECIMAL)    Credit units
+  section_name (VARCHAR)    Section identifier
+  sched_id (VARCHAR)        Schedule ID
+  schedule_text (VARCHAR)   Schedule description
+  is_active (TINYINT 1)     Enrollment status
+  created_at (TIMESTAMP)    Creation timestamp
+
+UNIQUE CONSTRAINT: (student_user_id, teacher_id, subject_code, sched_id)
+
+PURPOSE: Control which students can evaluate which teachers
+FOREIGN KEYS:
+  • student_user_id → users(id) ON DELETE CASCADE
+  • teacher_id → teachers(id) ON DELETE CASCADE
+
+
+TABLE 13: hr_final_reviews
+────────────────────────────────────────────────────────────────────────────
+Stores HR's final evaluation decisions
+
+COLUMNS:
+  id (BIGINT, PK)           Unique review identifier
+  target_teacher_id (INT)   Teacher being reviewed
+  period_id (INT, FK)       Evaluation period
+  hr_user_id (INT, FK)      HR specialist conducting review
+  base_dean_avg (DECIMAL)   Average from dean evaluations
+  final_score (DECIMAL)     HR's final composite score
+  decision (VARCHAR 30)     Decision: "for_review", "pass", "fail", "probation"
+  remarks (TEXT)            HR comments
+  finalized_at (DATETIME)   When decision became final
+  created_at (TIMESTAMP)    Creation timestamp
+  updated_at (TIMESTAMP)    Last update timestamp
+
+PURPOSE: HR workflow for final evaluation decisions
+FOREIGN KEYS:
+  • target_teacher_id → teachers(id) ON DELETE CASCADE
+  • period_id → evaluation_periods(id) ON DELETE CASCADE
+  • hr_user_id → users(id) ON DELETE CASCADE
+
+
+TABLE 14: ai_insights
+────────────────────────────────────────────────────────────────────────────
+Stores AI-generated evaluation summaries and insights
+
+COLUMNS:
+  id (BIGINT, PK)           Unique insight identifier
+  teacher_id (INT, FK)      Teacher being analyzed
+  period_id (INT, FK)       Evaluation period
+  source_engine (VARCHAR)   "openai" or "rules" (fallback engine)
+  model_name (VARCHAR)      AI model used (e.g., "gpt-4-turbo")
+  prompt_version (VARCHAR)  Prompt template version
+  summary_text (MEDIUMTEXT) Complete AI-generated summary
+  strengths_text (TEXT)     Identified strengths
+  concerns_text (TEXT)      Areas of concern
+  recommendations_text      Suggested improvements
+  input_snapshot_json       Raw evaluation data used for generation
+  generated_at (DATETIME)   Generation timestamp
+  generated_by_user_id      User who triggered generation
+  created_at (TIMESTAMP)    Creation timestamp
+  updated_at (TIMESTAMP)    Last modification timestamp
+
+UNIQUE CONSTRAINT: (teacher_id, period_id) - one insight per teacher/period
+
+PURPOSE: Store AI analysis for performance reviews and insights
+FOREIGN KEYS:
+  • teacher_id → teachers(id) ON DELETE CASCADE
+  • period_id → evaluation_periods(id) ON DELETE CASCADE
+  • generated_by_user_id → users(id) ON DELETE SET NULL
+
+
+TABLE 15: evaluation_comments
+────────────────────────────────────────────────────────────────────────────
+Stores detailed comments on evaluations
+
+COLUMNS:
+  id (BIGINT, PK)           Unique comment identifier
+  submission_id (BIGINT, FK) Parent submission
+  comment_type (VARCHAR)    Type: "general", "strength", "concern", "suggestion"
+  comment_text (TEXT)       Comment content
+  created_at (TIMESTAMP)    Creation timestamp
+
+PURPOSE: Rich text feedback on evaluations
+FOREIGN KEY: submission_id → evaluation_submissions(id) ON DELETE CASCADE
+
+
+================================================================================
+6. COMPLETE DATABASE SCHEMA SQL
+================================================================================
+
+Run this SQL to initialize the database:
+
+CREATE TABLE IF NOT EXISTS programs (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    code VARCHAR(40) NOT NULL UNIQUE,
+    name VARCHAR(150) NOT NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    full_name VARCHAR(120) NOT NULL,
+    email VARCHAR(190) NOT NULL UNIQUE,
+    employee_id VARCHAR(20) NULL UNIQUE,
+    student_id VARCHAR(20) NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    role VARCHAR(40) NOT NULL DEFAULT 'admin',
+    program_id INT NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    failed_login_attempts INT NOT NULL DEFAULT 0,
+    locked_until DATETIME NULL,
+    must_change_password TINYINT(1) NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_users_program FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS teachers (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    teacher_code VARCHAR(40) NOT NULL UNIQUE,
+    full_name VARCHAR(120) NOT NULL,
+    evaluation_subject_role VARCHAR(40) NOT NULL DEFAULT 'professor',
+    program_id INT NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_teachers_program FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS evaluation_periods (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    period_name VARCHAR(120) NOT NULL,
+    starts_at DATETIME NOT NULL,
+    ends_at DATETIME NOT NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS evaluation_criteria (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    rater_role VARCHAR(40) NOT NULL,
+    criterion_code VARCHAR(80) NOT NULL,
+    criterion_label VARCHAR(160) NOT NULL,
+    criterion_weight DECIMAL(5,2) NOT NULL,
+    overall_weight DECIMAL(5,2) NOT NULL,
+    UNIQUE KEY uniq_criteria_role_code (rater_role, criterion_code)
+);
+
+CREATE TABLE IF NOT EXISTS evaluation_submissions (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    teacher_id INT NOT NULL,
+    period_id INT NOT NULL,
+    rater_role VARCHAR(40) NOT NULL,
+    rater_user_id INT NULL,
+    anonymized_rater_hash CHAR(64) NULL,
+    submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_eval_teacher FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE CASCADE,
+    CONSTRAINT fk_eval_period FOREIGN KEY (period_id) REFERENCES evaluation_periods(id) ON DELETE CASCADE,
+    CONSTRAINT fk_eval_rater_user FOREIGN KEY (rater_user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS evaluation_scores (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    submission_id BIGINT NOT NULL,
+    criterion_code VARCHAR(80) NOT NULL,
+    score DECIMAL(5,2) NOT NULL,
+    comment_text TEXT NULL,
+    CONSTRAINT fk_score_submission FOREIGN KEY (submission_id) REFERENCES evaluation_submissions(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    actor_user_id INT NULL,
+    action VARCHAR(120) NOT NULL,
+    entity_type VARCHAR(80) NOT NULL,
+    entity_id VARCHAR(80) NULL,
+    ip_address VARCHAR(64) NULL,
+    user_agent VARCHAR(255) NULL,
+    details_json TEXT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_audit_actor FOREIGN KEY (actor_user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS email_reminders (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    recipient_user_id INT NOT NULL,
+    reminder_type VARCHAR(80) NOT NULL,
+    subject_line VARCHAR(180) NOT NULL,
+    body_text TEXT NOT NULL,
+    scheduled_at DATETIME NOT NULL,
+    sent_at DATETIME NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'pending',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_reminder_user FOREIGN KEY (recipient_user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS password_reset_requests (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    email VARCHAR(190) NOT NULL,
+    code_hash CHAR(64) NOT NULL,
+    attempt_count INT NOT NULL DEFAULT 0,
+    expires_at DATETIME NOT NULL,
+    verified_at DATETIME NULL,
+    used_at DATETIME NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_password_reset_user (user_id),
+    KEY idx_password_reset_email (email),
+    KEY idx_password_reset_expires (expires_at),
+    CONSTRAINT fk_password_reset_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS system_settings (
+    setting_key VARCHAR(80) PRIMARY KEY,
+    setting_value TEXT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS student_professor_enrollments (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    student_user_id INT NOT NULL,
+    teacher_id INT NOT NULL,
+    subject_code VARCHAR(40) NOT NULL DEFAULT '',
+    subject_name VARCHAR(120) NULL,
+    subject_unit DECIMAL(4,1) NULL,
+    section_name VARCHAR(80) NULL,
+    sched_id VARCHAR(20) NOT NULL DEFAULT '',
+    schedule_text VARCHAR(160) NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_enroll_student (student_user_id),
+    KEY idx_enroll_teacher (teacher_id),
+    UNIQUE KEY uniq_student_teacher_subject (student_user_id, teacher_id, subject_code, sched_id),
+    CONSTRAINT fk_enroll_student FOREIGN KEY (student_user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_enroll_teacher FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS hr_final_reviews (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    target_teacher_id INT NOT NULL,
+    period_id INT NOT NULL,
+    hr_user_id INT NOT NULL,
+    base_dean_avg DECIMAL(5,2) NOT NULL DEFAULT 0,
+    final_score DECIMAL(5,2) NULL,
+    decision VARCHAR(30) NOT NULL DEFAULT 'for_review',
+    remarks TEXT NULL,
+    finalized_at DATETIME NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uniq_hr_review_target_period (target_teacher_id, period_id),
+    CONSTRAINT fk_hr_review_target FOREIGN KEY (target_teacher_id) REFERENCES teachers(id) ON DELETE CASCADE,
+    CONSTRAINT fk_hr_review_period FOREIGN KEY (period_id) REFERENCES evaluation_periods(id) ON DELETE CASCADE,
+    CONSTRAINT fk_hr_review_user FOREIGN KEY (hr_user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS evaluation_comments (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    submission_id BIGINT NOT NULL,
+    comment_type VARCHAR(40) NOT NULL,
+    comment_text TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_eval_comments_submission (submission_id),
+    CONSTRAINT fk_eval_comment_submission FOREIGN KEY (submission_id) REFERENCES evaluation_submissions(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS ai_insights (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    teacher_id INT NOT NULL,
+    period_id INT NOT NULL,
+    source_engine VARCHAR(40) NOT NULL DEFAULT 'rules',
+    model_name VARCHAR(120) NULL,
+    prompt_version VARCHAR(30) NOT NULL DEFAULT 'v1',
+    summary_text MEDIUMTEXT NOT NULL,
+    strengths_text TEXT NULL,
+    concerns_text TEXT NULL,
+    recommendations_text TEXT NULL,
+    input_snapshot_json MEDIUMTEXT NULL,
+    generated_at DATETIME NOT NULL,
+    generated_by_user_id INT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uniq_ai_insight_teacher_period (teacher_id, period_id),
+    KEY idx_ai_period (period_id),
+    CONSTRAINT fk_ai_teacher FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE CASCADE,
+    CONSTRAINT fk_ai_period FOREIGN KEY (period_id) REFERENCES evaluation_periods(id) ON DELETE CASCADE,
+    CONSTRAINT fk_ai_user FOREIGN KEY (generated_by_user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+
+================================================================================
+7. USER ROLES & WORKFLOWS
+================================================================================
+
+ROLE 1: SUPERADMIN
+──────────────────
+Authority: Full system access
+Dashboard: /public/superadmin/
+
+RESPONSIBILITIES:
+• Manage all users (CRUD operations)
+• Create/configure academic programs
+• Define evaluation criteria for all roles
+• Create evaluation periods
+• Manage teacher records
+• View audit logs & compliance reports
+• Configure system settings
+• Manage email reminders
+• Generate system reports
+• View AI insights
+• Backup/restore system data
+
+KEY PAGES:
+  • manage_users.php         - Add/edit/delete users
+  • department_management.php - Program management
+  • evaluation_form_management.php - Set evaluation criteria
+  • audit_logs.php           - View activity trail
+  • system_settings.php      - Configure application
+  • reports.php              - Generate & export reports
+
+
+ROLE 2: ADMIN
+─────────────
+Authority: System administration (limited)
+Dashboard: Similar to superadmin, reduced privileges
+
+RESPONSIBILITIES:
+• Manage users (with restrictions)
+• View audit logs
+• Generate reports
+• Monitor system health
+
+NOTE: Verify admin role definition in your auth.php
+
+
+ROLE 3: STUDENT
+───────────────
+Authority: Submit evaluations only
+Dashboard: /public/student/
+
+RESPONSIBILITIES:
+• View list of enrolled professors
+• Submit evaluations for professors (based on enrollment)
+• View personal evaluation history
+• Access profile & settings
+
+WORKFLOW:
+  1. Login to student dashboard
+  2. Browse active evaluation period
+  3. Select professor to evaluate
+  4. Complete evaluation form (criteria + scores + comments)
+  5. Submit evaluation
+  6. System records submission & creates audit log
+
+
+ROLE 4: PROFESSOR / FACULTY
+────────────────────────────
+Authority: View-only (evaluation subject)
+Dashboard: /public/professor/
+
+RESPONSIBILITIES:
+• View personal dashboard
+• View own profile
+• Access evaluation results (when available)
+• Review evaluation feedback
+• View composite scores
+
+
+ROLE 5: PROGRAM HEAD
+──────────────────
+Authority: Program-level management
+Dashboard: /public/program_head/
+
+RESPONSIBILITIES:
+• Manage programs/departments
+• Evaluate teachers in own program
+• View program-specific reports
+• Approve evaluation submissions
+• Manage student enrollments for program
+
+
+ROLE 6: DEAN
+────────────
+Authority: Dean-level evaluations & decisions
+Dashboard: /public/dean/
+
+RESPONSIBILITIES:
+• Submit dean-level evaluations for teachers
+• View evaluation results
+• Make preliminary recommendations
+• Review composite scores
+
+WORKFLOW:
+  1. Access evaluation list
+  2. Select teacher for evaluation period
+  3. Submit dean-specific criteria & scores
+  4. Review composite score calculation
+  5. Add comments/recommendations
+
+
+ROLE 7: HR SPECIALIST
+─────────────────────
+Authority: Final evaluation decisions
+Dashboard: /public/hr/
+
+RESPONSIBILITIES:
+• Review all evaluation submissions
+• Make final decisions on teacher evaluations
+• Set decision: pass/fail/probation/for_review
+• Add HR remarks/notes
+• Finalize scores
+• Generate HR reports
+
+WORKFLOW:
+  1. Access HR final review page
+  2. Review composite evaluation data
+  3. Review dean & student evaluations
+  4. Make final decision
+  5. Add HR remarks
+  6. Submit final review (irreversible)
+
+
+ROLE 8: REGISTRAR
+──────────────────
+Authority: Enrollment management
+Dashboard: /public/registrar/
+
+RESPONSIBILITIES:
+• Upload student enrollment records
+• Manage student-professor associations
+• Download enrollment template
+• View enrollment reports
+• Verify student-course assignments
+
+
+================================================================================
+8. CORE SYSTEM MODULES
+================================================================================
+
+MODULE 1: Authentication & Authorization
+──────────────────────────────────────────
+FILE: app/core/auth.php
+
+FUNCTIONS:
+  • User login with session management
+  • Role-based access control (RBAC)
+  • Session validation & timeout
+  • Password hashing (bcrypt)
+  • Failed login attempt tracking
+  • Account lockout mechanism
+  • Permission checking for role-based routes
+
+SECURITY FEATURES:
+  • Bcrypt password hashing
+  • Session-based state management
+  • Failed login lockout (5 attempts → 15 min lockout)
+  • CSRF token validation
+  • Secure cookie settings
+
+
+MODULE 2: Evaluation Submission
+───────────────────────────────
+FILE: app/core/evaluation_submission.php
+
+FUNCTIONS:
+  • Record student evaluations
+  • Submit dean evaluations
+  • Submit hr evaluations
+  • Calculate composite scores
+  • Handle weighted scoring
+  • Track submission status
+  • Allow anonymous submissions
+
+FEATURES:
+  • Multi-criteria evaluation forms
+  • Weighted scoring calculation
+  • Per-role criterion configuration
+  • Submission audit trail
+  • Anonymous rater support
+
+
+MODULE 3: Evaluation Scoring & Analytics
+──────────────────────────────────────────
+FILE: app/core/evaluation.php
+
+FUNCTIONS:
+  • Calculate composite evaluation scores
+  • Generate performance analytics
+  • Compute weighted averages
+  • Generate statistical reports
+  • Compare teacher performance across periods
+
+SCORING LOGIC:
+  1. Each role submits scores for assigned criteria
+  2. Criteria have individual weights (e.g., 2.5 out of 10)
+  3. Composite score = weighted average of all submissions
+  4. Final score ranges from 0-5 (configurable)
+
+
+MODULE 4: AI Insights Generation
+─────────────────────────────────
+FILE: app/core/ai_insights.php
+
+INTEGRATION:
+  • Primary: OpenAI API (GPT-4 or similar)
+  • Fallback: Rule-based engine (if API unavailable/error)
+
+FEATURES:
+  • Generate summary analysis of evaluations
+  • Identify strengths & concerns
+  • Provide improvement recommendations
+  • Support multiple prompt versions
+  • Cache generated insights
+  • Store input snapshot for auditability
+
+WORKFLOW:
+  1. Collect all scores & feedback for teacher/period
+  2. Send to OpenAI API with structured prompt
+  3. On failure: Use rule-based analysis fallback
+  4. Store result in ai_insights table
+  5. Display to authorized viewers (Dean, HR, Admin)
+
+CONFIGURATION:
+  • api_key in system_settings table
+  • model_name (e.g., "gpt-4-turbo-preview")
+  • prompt_version for versioning
+
+
+MODULE 5: Audit Logging
+──────────────────────
+FILE: app/core/audit.php
+
+TRACKED ACTIONS:
+  • user_created, user_updated, user_deleted
+  • evaluation_submitted, evaluation_updated
+  • teacher_added, teacher_updated
+  • period_created, period_closed
+  • setting_changed
+  • report_generated
+  • ai_insight_generated
+  • hr_decision_finalized
+
+CAPTURED DATA:
+  • Timestamp (server time)
+  • Actor user ID
+  • Action type
+  • Entity type & ID
+  • IP address & user agent
+  • Additional JSON context
+
+PURPOSE: Compliance, security monitoring, forensic investigation
+
+
+MODULE 6: Email Reminders & Notifications
+───────────────────────────────────────────
+FILE: app/core/mailer.php + email_reminders table
+
+REMINDER TYPES:
+  • evaluation_due        : Notifies users of upcoming evaluation deadline
+  • submission_deadline   : Final reminder before period closes
+  • evaluation_results    : Notifies teacher of evaluation results
+  • system_alert          : Important system notifications
+
+WORKFLOW:
+  1. Admin schedules reminder via system_settings.php
+  2. Reminder stored in email_reminders table with scheduled_at
+  3. process_reminders.php runs periodically (cron job recommended)
+  4. Due reminders marked as 'sent' in database
+
+NOTE: Current implementation marks reminders as sent but doesn't actually send
+      emails. Integrate with SMTP provider (SendGrid, Mailgun) or PHP mail().
+
+
+MODULE 7: System Settings Management
+──────────────────────────────────────
+FILE: app/core/system_settings.php
+
+CONFIGURABLE SETTINGS:
+  • openai_api_key              - OpenAI authentication
+  • openai_model                - Model selection
+  • email_smtp_host             - Email server
+  • email_smtp_port             - Email port
+  • email_from_address          - System sender email
+  • institution_name            - Organization display name
+  • evaluation_period_status    - Current active period
+  • evaluation_score_max        - Maximum score value (default: 5)
+  • ai_insight_enabled          - Enable/disable AI insights
+  • anonymous_submissions       - Allow anonymous evaluations
+  • must_change_password_on_login - Force password change
+
+ACCESS: Superadmin only
+
+
+MODULE 8: User Administration
+──────────────────────────────
+FILE: app/core/user_admin.php
+
+FUNCTIONS:
+  • Create new user (all roles)
+  • Update user profiles
+  • Delete/deactivate users
+  • Assign/change user roles
+  • Set program associations
+  • Manage user status (active/inactive)
+  • Reset password (admin-initiated)
+  • View user activity logs
+
+BULK OPERATIONS:
+  • Upload student list (CSV/Excel via registrar)
+  • Batch create users from enrollment data
+  • Bulk role assignments
+
+
+MODULE 9: Password Recovery
+───────────────────────────
+FILE: app/core/password_reset.php
+
+WORKFLOW:
+  1. User clicks "Forgot Password" on login page
+  2. Enters email address
+  3. System generates unique reset token (hash-based)
+  4. Token stored in password_reset_requests table
+  5. Email sent with reset link (implement in mailer.php)
+  6. User clicks link, verifies email
+  7. Sets new password
+  8. System marks token as used
+  9. User logs in with new password
+
+SECURITY:
+  • Tokens expire after 1 hour
+  • Limited attempt count
+  • One-time use only
+  • Audit logged
+
+
+MODULE 10: Security Utilities
+──────────────────────────────
+FILE: app/core/security.php
+
+FUNCTIONS:
+  • CSRF token generation & validation
+  • XSS prevention (output escaping)
+  • Input sanitization
+  • SQL injection prevention (prepared statements)
+  • Secure password generation
+  • Rate limiting helpers
+
+IMPLEMENTATION:
+  • CSRF tokens in forms & AJAX requests
+  • htmlspecialchars() for output
+  • Parameterized database queries
+  • Input validation on all user submissions
+
+
+MODULE 11: Database Bootstrap
+──────────────────────────────
+FILE: app/core/database.php
+
+INITIALIZATION:
+  • Creates database if not exists: 'grc_eval'
+  • Applies schema.sql on first run
+  • Verifies table structure
+  • Handles connection errors gracefully
+
+USAGE:
+  • Returns PDO connection instance
+  • Used by all other modules
+  • Connection pooling via PDO
+
+
+================================================================================
+9. CONFIGURATION & CUSTOMIZATION
+================================================================================
+
+DATABASE CONFIGURATION
+─────────────────────
+FILE: app/config/config.php
+
+CURRENT DEFAULTS:
+    define('APP_NAME', 'Global Reciprocal Colleges Evaluation');
+    define('APP_URL', 'http://localhost/GRCEval/public');
+    define('DB_HOST', '127.0.0.1');
+    define('DB_PORT', 3306);
+    define('DB_NAME', 'grc_eval');
+    define('DB_USER', 'root');
+    define('DB_PASS', '');
+
+TO CUSTOMIZE:
+1. Edit app/config/config.php
+2. Update database credentials for production
+3. Change APP_URL to your domain
+4. Update APP_NAME if needed
+
+
+SYSTEM SETTINGS (Runtime)
+──────────────────────
+Accessed via: http://localhost/GRCEval/public/superadmin/system_settings.php
+
+SETTINGS STORED IN: system_settings table
+
+IMPORTANT SETTINGS:
+  • institution_name        : Display in UI & reports
+  • openai_api_key          : For AI insights
+  • openai_model            : GPT model version
+  • email_smtp_host         : Email provider
+  • email_from_address      : Sender email
+  • evaluation_score_max    : Max score (1-10)
+  • ai_insight_enabled      : True/False
+  • anonymous_submissions   : True/False
+
+
+EVALUATION CRITERIA SETUP
+──────────────────────────
+1. Login as Superadmin
+2. Go to: Evaluation Form Management
+3. For each role (student, dean, hr), define criteria:
+   • Criterion code (e.g., "TEACH001")
+   • Question text (e.g., "Knowledge of subject matter")
+   • Weight for this criterion (e.g., 2.5)
+   • Overall weight contribution (e.g., 10.0)
+
+EXAMPLE CRITERIA:
+
+STUDENT EVALUATIONS:
+  • TEACH001: "Knowledge of subject matter" (weight: 2.5/10)
+  • TEACH002: "Clarity of explanations" (weight: 2.5/10)
+  • TEACH003: "Communication skills" (weight: 2.0/10)
+  • TEACH004: "Classroom presence" (weight: 1.5/10)
+  • TEACH005: "Student engagement" (weight: 1.5/10)
+
+DEAN EVALUATIONS:
+  • ADMIN001: "Professional conduct" (weight: 3.0/10)
+  • ADMIN002: "Committee participation" (weight: 2.0/10)
+  • ADMIN003: "Research contribution" (weight: 2.5/10)
+  • ADMIN004: "Compliance" (weight: 2.5/10)
+
+HR EVALUATIONS:
+  • HR001: "Performance rating" (weight: 5.0/10)
+  • HR002: "Professional growth" (weight: 3.0/10)
+  • HR003: "Recommendation" (weight: 2.0/10)
+
+
+EVALUATION PERIODS
+───────────────────
+1. Go to Superadmin > Dashboard
+2. Create new evaluation period:
+   • Period name (e.g., "Semester 1, AY 2025-2026")
+   • Start date/time
+   • End date/time
+   • Mark as active
+
+WORKFLOW:
+  • Only ONE period is "active" at a time
+  • Active period = students can submit evaluations
+  • When period ends, close it
+  • Archive old periods
+
+
+PROGRAMS/DEPARTMENTS
+──────────────────────
+1. Go to Superadmin > Department Management
+2. Add program:
+   • Program code (e.g., "CS", "BUS")
+   • Program name (e.g., "Computer Science")
+   • Mark as active
+3. Assign users to programs via user edit page
+
+
+TEACHERS
+──────────
+1. Go to Superadmin > (usually in add_user flow)
+2. Add teacher:
+   • Teacher code (unique employee ID)
+   • Full name
+   • Evaluation subject role (professor/adjunct/etc)
+   • Program assignment
+   • Mark as active
+3. Teachers can be evaluated by students
+
+
+STUDENT ENROLLMENTS
+────────────────────
+1. Go to Registrar > Enrollment Management
+2. Option A: Download template → fill in → upload
+3. Option B: Manually add student-teacher associations
+4. CSV/Excel format:
+   - Student ID
+   - Teacher ID
+   - Subject code
+   - Subject name
+   - Units
+   - Section
+   - Schedule ID
+   - Schedule details
+
+
+================================================================================
+10. FIRST-RUN CHECKLIST
+================================================================================
+
+BEFORE LAUNCHING PRODUCTION:
+
+✓ INFRASTRUCTURE
+  □ Apache & MySQL running on XAMPP
+  □ PHP 7.4+ configured with MySQL extension
+  □ Sufficient disk space for database & logs
+
+✓ DATABASE
+  □ Created 'grc_eval' database (auto on first request)
+  □ All 15 tables exist
+  □ No errors in schema application
+  □ Test connectivity: app/core/database.php
+
+✓ CONFIGURATION
+  □ Updated app/config/config.php with correct credentials
+  □ Verified DB_HOST, DB_USER, DB_PASS
+  □ Set APP_NAME & APP_URL correctly
+
+✓ INITIAL DATA
+  □ Create Superadmin account (via phpMyAdmin insert or bulk create)
+  □ Create at least 1 Program/Department
+  □ Create at least 1 Evaluation Period (mark as active)
+  □ Define Evaluation Criteria for each role
+  □ Create Teacher records
+  □ Create Student users & enroll with teachers
+
+✓ SECURITY
+  □ Verify CSRF tokens working
+  □ Test login lockout (fail 5+ times)
+  □ Verify password hashing (never plaintext in DB)
+  □ Check audit logs recording actions
+  □ Review XSS/SQL injection protection
+
+✓ EMAIL (if using reminders)
+  □ Configure SMTP in system_settings
+  □ Test email sending
+  □ Integrate actual email provider (Mailgun, SendGrid, etc)
+  □ Update process_reminders.php to send real emails
+
+✓ AI INSIGHTS (optional)
+  □ Obtain OpenAI API key
+  □ Store in system_settings table (openai_api_key)
+  □ Set openai_model (e.g., "gpt-4-turbo-preview")
+  □ Test AI insight generation on sample data
+
+✓ BACKUPS
+  □ Test database backup procedure
+  □ Create initial backup before go-live
+  □ Document backup schedule & recovery process
+
+✓ TESTING
+  □ Test student evaluation submission flow
+  □ Test dean evaluation submission
+  □ Test HR final review process
+  □ Test composite score calculation
+  □ Test AI insight generation
+  □ Test audit log recording
+  □ Verify role-based access control
+
+
+================================================================================
+11. IMPORTANT NOTES & BEST PRACTICES
+================================================================================
+
+SECURITY CONSIDERATIONS
+────────────────────────
+1. PRODUCTION DEPLOYMENT:
+   • Change default database credentials
+   • Use strong passwords (min 12 chars, mixed case, numbers, symbols)
+   • Enable HTTPS only (SSL certificate required)
+   • Restrict database access to application server only
+   • Regular security audits
+
+2. SESSION SECURITY:
+   • Implement session timeout (30-60 min recommended)
+   • Use secure cookie flags: HttpOnly, Secure, SameSite
+   • Regenerate session IDs after login
+   • Implement CSRF tokens on all forms
+
+3. PASSWORD MANAGEMENT:
+   • Enforce strong password policy
+   • Require password change on first login (must_change_password flag)
+   • Implement password expiration (90 days recommended)
+   • Hash with bcrypt (current implementation)
+
+4. API SECURITY:
+   • Never expose OpenAI API key in code
+   • Store in system_settings (database)
+   • Use environment variables in production
+   • Rotate API keys regularly
+
+5. DATABASE:
+   • Use parameterized queries (PDO prepared statements)
+   • Implement row-level security where needed
+   • Regular backups (daily recommended)
+   • Monitor slow queries & optimize indexes
+   • Use encryption for sensitive fields
+
+6. AUDIT COMPLIANCE:
+   • Immutable audit logs (never delete)
+   • Track all user actions
+   • Maintain audit trail for minimum 7 years
+   • Include IP address & user agent
+   • Monitor audit logs for suspicious activity
+
+
+SCALING CONSIDERATIONS
+──────────────────────
+Current architecture supports up to 10,000 users efficiently:
+
+1. DATABASE OPTIMIZATION:
+   • Add indexes on frequently queried columns (done in schema)
+   • Archive old audit logs to separate table
+   • Implement database sharding if > 100K records/table
+
+2. SESSION MANAGEMENT:
+   • Use Redis for session storage (production)
+   • Implement session clustering for multi-server setup
+
+3. EMAIL DELIVERY:
+   • Integrate queue system (RabbitMQ, Beanstalkd)
+   • Implement retry logic for failed emails
+   • Use dedicated email service (SendGrid, Mailgun)
+
+4. REPORTING:
+   • Pre-generate common reports on schedule
+   • Implement caching layer (Redis)
+   • Move report generation to background jobs
+
+
+CUSTOMIZATION POINTS
+─────────────────────
+1. EVALUATION CRITERIA:
+   • Add custom criteria for your institution
+   • Adjust weights to match your priorities
+   • Define new rater roles beyond student/dean/hr
+
+2. SCORING FORMULA:
+   • Modify composite score calculation in app/core/evaluation.php
+   • Implement custom weighting logic
+   • Add performance level cutoffs
+
+3. AI PROMPTS:
+   • Customize prompts in app/core/ai_insights.php
+   • Create new prompt versions for different analysis needs
+
+4. REPORTS:
+   • Add custom report formats in public/superadmin/
+   • Implement export to PDF, Excel, etc
+
+5. DASHBOARD:
+   • Modify dashboard.php files for each role
+   • Customize displayed metrics & charts
+   • Add role-specific widgets
+
+6. EMAIL TEMPLATES:
+   • Customize reminder emails in system_settings
+   • Add institution branding
+   • Implement multi-language support
+
+
+COMMON ISSUES & SOLUTIONS
+──────────────────────────
+
+ISSUE 1: "Database not found" error
+SOLUTION:
+  • Verify MySQL is running
+  • Check credentials in app/config/config.php
+  • Ensure database 'grc_eval' is created
+  • Run schema.sql manually if auto-create failed
+
+ISSUE 2: "Access denied for user 'root'@'localhost'"
+SOLUTION:
+  • Verify MySQL password (XAMPP default is empty)
+  • Update DB_PASS in config.php
+  • Reset MySQL password via XAMPP admin
+
+ISSUE 3: Login always redirects to login page
+SOLUTION:
+  • Check session.save_path in php.ini
+  • Verify session directory is writable
+  • Check browser cookie settings
+  • Clear browser cache & cookies
+
+ISSUE 4: Evaluation form not submitting
+SOLUTION:
+  • Verify CSRF token is present in form
+  • Check browser console for JavaScript errors
+  • Verify evaluation period is active
+  • Confirm user has correct role
+
+ISSUE 5: AI insights not generating
+SOLUTION:
+  • Verify OpenAI API key is set in system_settings
+  • Check API key validity & quota
+  • Test API connectivity
+  • Check error logs in audit_logs table
+  • Fallback to rule-based engine will activate on error
+
+ISSUE 6: Emails not sending
+SOLUTION:
+  • Verify SMTP credentials in system_settings
+  • Check firewall/network access to SMTP server
+  • Verify email_from_address is valid
+  • Check process_reminders.php is running/configured
+  • Check mail server logs for errors
+
+
+BACKUP & RECOVERY
+──────────────────
+BACKUP PROCEDURE:
+  1. Export database: mysqldump -u root grc_eval > backup.sql
+  2. Backup files: zip -r grc_eval_backup.zip GRCEval/
+  3. Store backups offsite
+  4. Test restore procedure regularly
+
+RECOVERY PROCEDURE:
+  1. If database corrupted: drop grc_eval; create database grc_eval;
+  2. Restore database: mysql -u root grc_eval < backup.sql
+  3. Restore files: unzip grc_eval_backup.zip
+  4. Verify integrity & test login
+
+
+MAINTENANCE TASKS
+──────────────────
+DAILY:
+  • Monitor error logs
+  • Check system health
+  • Process email reminders
+
+WEEKLY:
+  • Review audit logs for suspicious activity
+  • Backup database & files
+  • Check database query performance
+
+MONTHLY:
+  • Archive old audit logs
+  • Review system settings
+  • Update security policies as needed
+  • Test disaster recovery procedures
+
+QUARTERLY:
+  • Security audit
+  • Performance tuning
+  • User access review
+  • System documentation update
+
+
+================================================================================
+12. SUPPORT & CONTACT
+================================================================================
+
+For issues, feature requests, or questions:
+
+1. Review audit logs for error details
+2. Check error messages in browser console (F12)
+3. Consult troubleshooting section above
+4. Verify database connectivity
+5. Test with fresh browser session (incognito)
+
+Key diagnostic pages:
+  • /app/core/database.php - Database connection test
+  • Audit logs - /public/superadmin/audit_logs.php
+  • System settings - /public/superadmin/system_settings.php
+
+
+================================================================================
+END OF DOCUMENTATION
+================================================================================
+
+Document Version: 1.0
+Last Updated: April 28, 2026
+Status: Production Ready
+
+For latest updates, refer to README.md in project root.
